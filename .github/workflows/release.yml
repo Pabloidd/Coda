@@ -21,7 +21,8 @@ jobs:
             name: Linux x86_64
             artifact: linux-x86_64
             bin: target/release/coda
-          - os: macos-latest
+          # macos-latest is often cancelled before a runner is assigned.
+          - os: macos-15
             name: macOS Apple Silicon
             artifact: macos-aarch64
             bin: target/release/coda

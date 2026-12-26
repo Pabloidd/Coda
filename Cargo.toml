@@ -1,6 +1,6 @@
 [package]
 name = "coda"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2021"
 description = "Minimal terminal music player"
 license = "MIT"
