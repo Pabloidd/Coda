@@ -42,6 +42,26 @@ jobs:
       - name: Build
         run: cargo build --release --locked
 
+      - name: Windows startup does not panic
+        if: matrix.artifact == 'windows-x86_64'
+        shell: pwsh
+        run: |
+          cargo test --locked --bin coda mpris::tests::starting_media_controls_does_not_panic -- --exact
+          $err = Join-Path $pwd 'coda-start.err'
+          $out = Join-Path $pwd 'coda-start.out'
+          $p = Start-Process -FilePath 'target/release/coda.exe' -PassThru -NoNewWindow -RedirectStandardError $err -RedirectStandardOutput $out
+          Start-Sleep -Seconds 5
+          if (-not $p.HasExited) {
+            Stop-Process -Id $p.Id -Force
+            exit 0
+          }
+          $text = ''
+          if (Test-Path $err) { $text = Get-Content -Raw $err }
+          Write-Output $text
+          if ($p.ExitCode -eq 101 -or ($text -match 'panicked')) {
+            throw "coda panicked on startup with exit $($p.ExitCode)"
+          }
+
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
@@ -74,8 +94,8 @@ jobs:
           if [ -f dist/windows-x86_64/coda.exe ]; then
             cp dist/windows-x86_64/coda.exe "out/coda-${ver}-windows-x86_64.exe"
           fi
-          if [ -z "$(ls -A out)" ]; then
-            echo "no release binaries were built" >&2
+          if [ ! -f "out/coda-${ver}-linux-x86_64" ] || [ ! -f "out/coda-${ver}-windows-x86_64.exe" ]; then
+            echo "linux and windows binaries are required" >&2
             exit 1
           fi
           (cd out && sha256sum ./* > SHA256SUMS)
