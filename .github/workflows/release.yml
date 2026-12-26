@@ -51,6 +51,8 @@ jobs:
   publish:
     name: Publish
     needs: build
+    # A macOS runner can be cancelled before it starts. Publish the builds that finished.
+    if: ${{ always() && !cancelled() }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/download-artifact@v4
@@ -61,10 +63,21 @@ jobs:
         run: |
           ver="${GITHUB_REF_NAME}"
           mkdir -p out
-          cp dist/linux-x86_64/coda "out/coda-${ver}-linux-x86_64"
-          cp dist/macos-aarch64/coda "out/coda-${ver}-macos-aarch64"
-          cp dist/windows-x86_64/coda.exe "out/coda-${ver}-windows-x86_64.exe"
-          chmod 755 "out/coda-${ver}-linux-x86_64" "out/coda-${ver}-macos-aarch64"
+          if [ -f dist/linux-x86_64/coda ]; then
+            cp dist/linux-x86_64/coda "out/coda-${ver}-linux-x86_64"
+            chmod 755 "out/coda-${ver}-linux-x86_64"
+          fi
+          if [ -f dist/macos-aarch64/coda ]; then
+            cp dist/macos-aarch64/coda "out/coda-${ver}-macos-aarch64"
+            chmod 755 "out/coda-${ver}-macos-aarch64"
+          fi
+          if [ -f dist/windows-x86_64/coda.exe ]; then
+            cp dist/windows-x86_64/coda.exe "out/coda-${ver}-windows-x86_64.exe"
+          fi
+          if [ -z "$(ls -A out)" ]; then
+            echo "no release binaries were built" >&2
+            exit 1
+          fi
           (cd out && sha256sum ./* > SHA256SUMS)
 
       - name: Publish the release
