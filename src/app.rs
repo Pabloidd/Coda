@@ -26,6 +26,7 @@ use crate::library::{Library, Track};
 use crate::mpris::{MprisBridge, Snapshot};
 use crate::player::{Player, Pulse};
 use crate::playlist::{self, Queue};
+use crate::theme::Theme;
 use crate::ui::{self, Click, Focus, InputMode, UiState};
 
 struct Resume {
@@ -60,9 +61,15 @@ pub struct App {
     pub pl_sel: usize,
     pub saved_playlists: Vec<PathBuf>,
     pub show_help: bool,
+    pub theme_open: bool,
+    pub theme_sel: usize,
+    theme_before: Theme,
     pub status: String,
     status_seen: String,
     status_at: Option<Instant>,
+    /// Playback failures stay until the next successful play or a new status.
+    status_hold: bool,
+    held_status: String,
     screen: Rect,
     last_click: Option<(u16, u16, Instant)>,
     pub should_quit: bool,
@@ -79,6 +86,7 @@ pub struct App {
 impl App {
     pub fn new() -> Result<Self> {
         let config = Config::load()?;
+        let theme_before = config.theme;
         let library = Library::scan(&config.music_dir)?;
         let player = Player::new(config.volume)?;
         let saved_playlists = playlist::list_saved_playlists().unwrap_or_default();
@@ -119,9 +127,14 @@ impl App {
             pl_sel: 0,
             saved_playlists,
             show_help,
+            theme_open: false,
+            theme_sel: 0,
+            theme_before,
             status: String::new(),
             status_seen: String::new(),
             status_at: None,
+            status_hold: false,
+            held_status: String::new(),
             screen: Rect::default(),
             last_click: None,
             should_quit: false,
@@ -162,10 +175,14 @@ impl App {
                 };
             }
             if self.status != self.status_seen {
+                if self.status_hold && self.status != self.held_status {
+                    self.status_hold = false;
+                }
                 self.status_seen.clone_from(&self.status);
                 self.status_at = Some(Instant::now());
             }
             if self.pending_delete.is_none()
+                && !self.status_hold
                 && !self.status.is_empty()
                 && self
                     .status_at
@@ -370,6 +387,20 @@ impl App {
     }
 
     fn handle_mouse(&mut self, kind: MouseEventKind, col: u16, row: u16) {
+        if self.theme_open {
+            match kind {
+                MouseEventKind::ScrollUp => self.preview_theme(-1),
+                MouseEventKind::ScrollDown => self.preview_theme(1),
+                MouseEventKind::Down(MouseButton::Left) => {
+                    if let Some(index) = ui::theme_row_at(self.screen, col, row) {
+                        self.theme_sel = index;
+                        self.config.theme = Theme::from_index(index);
+                    }
+                }
+                _ => {}
+            }
+            return;
+        }
         if self.input_mode != InputMode::Normal || self.show_help {
             return;
         }
@@ -485,6 +516,11 @@ impl App {
     }
 
     fn handle_key(&mut self, code: KeyCode, mods: KeyModifiers) {
+        if self.theme_open {
+            self.handle_theme_key(code);
+            return;
+        }
+
         if self.show_help {
             if matches!(code, KeyCode::Char('q' | 'Q' | 'й' | 'Й')) {
                 self.should_quit = true;
@@ -562,11 +598,7 @@ impl App {
                 self.config.lang = self.config.lang.toggle();
                 let _ = self.config.save();
             }
-            KeyCode::Char('t' | 'T' | 'е' | 'Е') => {
-                self.config.theme = self.config.theme.next();
-                let _ = self.config.save();
-                self.status = T::theme(self.config.lang, self.config.theme.label());
-            }
+            KeyCode::Char('t' | 'T' | 'е' | 'Е') => self.open_theme_picker(),
             KeyCode::Char('-' | '_') => {
                 self.player.adjust_volume(-0.05);
                 self.note_volume();
@@ -586,6 +618,36 @@ impl App {
             KeyCode::PageDown => self.move_sel(10),
             KeyCode::Home => self.set_sel(0),
             KeyCode::End => self.set_sel(usize::MAX),
+            _ => {}
+        }
+    }
+
+    fn open_theme_picker(&mut self) {
+        self.theme_before = self.config.theme;
+        self.theme_sel = self.config.theme.index();
+        self.theme_open = true;
+    }
+
+    fn preview_theme(&mut self, delta: isize) {
+        let len = Theme::ALL.len() as isize;
+        let next = (self.theme_sel as isize + delta).rem_euclid(len) as usize;
+        self.theme_sel = next;
+        self.config.theme = Theme::from_index(next);
+    }
+
+    fn handle_theme_key(&mut self, code: KeyCode) {
+        match code {
+            KeyCode::Up | KeyCode::Char('k' | 'л' | 'Л') => self.preview_theme(-1),
+            KeyCode::Down | KeyCode::Char('j' | 'о' | 'О') => self.preview_theme(1),
+            KeyCode::Enter => {
+                self.theme_open = false;
+                let _ = self.config.save();
+                self.status = T::theme(self.config.lang, self.config.theme.label());
+            }
+            KeyCode::Esc | KeyCode::Char('t' | 'T' | 'е' | 'Е') => {
+                self.config.theme = self.theme_before;
+                self.theme_open = false;
+            }
             _ => {}
         }
     }
@@ -819,6 +881,7 @@ impl App {
             Ok(()) => {
                 // The sink is queued immediately, so an empty sink later means the track ended.
                 self.track_heard = true;
+                self.status_hold = false;
                 if self
                     .resume
                     .as_ref()
@@ -835,7 +898,14 @@ impl App {
             }
             Err(e) => {
                 self.track_heard = false;
-                self.status = T::play_error(self.config.lang, &e.to_string());
+                let file = track
+                    .path
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or(track.title.as_ref());
+                self.status = T::play_error(self.config.lang, file, &short_play_reason(&e));
+                self.held_status.clone_from(&self.status);
+                self.status_hold = true;
                 Err(e)
             }
         }
@@ -1012,6 +1082,8 @@ impl App {
             status: &self.status,
             music_dir: &self.config.music_dir,
             show_help: self.show_help,
+            theme_open: self.theme_open,
+            theme_sel: self.theme_sel,
         }
     }
 }
@@ -1102,6 +1174,20 @@ impl TerminalGuard<'_> {
 impl Drop for TerminalGuard<'_> {
     fn drop(&mut self) {
         self.restore();
+    }
+}
+
+fn short_play_reason(err: &anyhow::Error) -> String {
+    let text = err
+        .chain()
+        .last()
+        .map(|e| e.to_string())
+        .unwrap_or_else(|| err.to_string());
+    let text = text.trim();
+    if text.is_empty() {
+        "decode failed".into()
+    } else {
+        text.to_string()
     }
 }
 

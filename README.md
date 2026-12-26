@@ -6,10 +6,10 @@ Minimal terminal music player for local files.
 
 ## Features
 
-- Scans `~/Music` by default (`mp3` / `flac` / `ogg` / `opus` / `m4a` / `wav` / …)
+- Scans `~/Music` by default (`mp3` / `flac` / `ogg` / `opus` / `m4a` / `wav` / `aiff`)
 - Temporary queue + permanent `.m3u` playlists
 - Play / pause, next / prev, seek ±5s, shuffle, repeat, volume
-- TUI (ratatui), language toggle EN ↔ RU, themes (`forest` / `dawn`)
+- TUI (ratatui), language toggle EN ↔ RU, color schemes
 - Single instance
 - MPRIS metadata for DE widgets (no global hotkeys in v1)
 
@@ -19,17 +19,17 @@ Ready binaries are on the [release page](https://github.com/Pabloidd/Coda/releas
 
 | System | File |
 | --- | --- |
-| Linux x86_64 | `coda-v0.2.0-linux-x86_64` |
-| macOS Apple Silicon | `coda-v0.2.0-macos-aarch64` |
-| Windows x86_64 | `coda-v0.2.0-windows-x86_64.exe` |
+| Linux x86_64 | `coda-v0.2.1-linux-x86_64` |
+| macOS Apple Silicon | `coda-v0.2.1-macos-aarch64` |
+| Windows x86_64 | `coda-v0.2.1-windows-x86_64.exe` |
 
 ```bash
-chmod +x coda-v0.2.0-linux-x86_64
-install -m 755 coda-v0.2.0-linux-x86_64 ~/.local/bin/coda
+chmod +x coda-v0.2.1-linux-x86_64
+install -m 755 coda-v0.2.1-linux-x86_64 ~/.local/bin/coda
 coda
 ```
 
-On Windows, run `coda-v0.2.0-windows-x86_64.exe`. On macOS the same `install` line works with the `macos-aarch64` file.
+On Windows, run `coda-v0.2.1-windows-x86_64.exe`. On macOS the same `install` line works with the `macos-aarch64` file.
 
 The Linux build needs `libasound.so.2`, `libdbus-1.so.3`, and glibc 2.35 or newer (Ubuntu 22.04, Fedora 35, and later). Fedora packages: `alsa-lib` and `dbus`. Debian and Ubuntu: `libasound2` and `libdbus-1-3`.
 
@@ -44,7 +44,7 @@ cargo build --release
 install -m 755 target/release/coda ~/.local/bin/coda
 ```
 
-Themes: `t` cycles `forest` ↔ `dawn` (persisted in config).
+Themes: `t` opens the color-scheme list. Arrows preview, Enter saves, Esc cancels. Schemes: `green` (config key `forest`), `light` (`dawn`), `nord`, `dracula`, `gruvbox`, `solarized`, `ocean`, `ember`, `paper`, `mono`, `gray`. The choice is stored in the config.
 
 ## Config
 
@@ -57,4 +57,4 @@ Themes: `t` cycles `forest` ↔ `dawn` (persisted in config).
 
 Press `?` inside the app for the full list.
 
-Highlights: `Space` play/pause · `n`/`p` next/prev · `-`/`=` volume · `s` shuffle · `r` repeat · `S` save queue · `/` filter · `t` theme · `L` language · `q` quit
+Highlights: `Space` play/pause · `n`/`p` next/prev · `-`/`=` volume · `s` shuffle · `r` repeat · `S` save queue · `/` filter · `t` color scheme · `L` language · `q` quit

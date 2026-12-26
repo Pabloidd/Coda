@@ -215,6 +215,20 @@ impl T {
         }
     }
 
+    pub fn theme_title(lang: Lang) -> &'static str {
+        match lang {
+            Lang::En => "Color scheme",
+            Lang::Ru => "Цветовая схема",
+        }
+    }
+
+    pub fn theme_hint(lang: Lang) -> &'static str {
+        match lang {
+            Lang::En => "↑↓ preview · Enter apply · Esc cancel",
+            Lang::Ru => "↑↓ смотреть · Enter применить · Esc отмена",
+        }
+    }
+
     pub fn scanned(lang: Lang, n: usize) -> String {
         match lang {
             Lang::En => format!("scanned {n} tracks"),
@@ -271,10 +285,10 @@ impl T {
         }
     }
 
-    pub fn play_error(lang: Lang, err: &str) -> String {
+    pub fn play_error(lang: Lang, file: &str, reason: &str) -> String {
         match lang {
-            Lang::En => format!("play error: {err}"),
-            Lang::Ru => format!("ошибка воспроизведения: {err}"),
+            Lang::En => format!("can't play {file}: {reason}"),
+            Lang::Ru => format!("не играет {file}: {reason}"),
         }
     }
 
@@ -326,7 +340,7 @@ impl T {
                 "click       select · double-click plays · click the bar to seek",
                 "/           filter library (updates as you type)",
                 "L           language EN ↔ RU",
-                "t           theme glass ↔ light",
+                "t           choose a color scheme",
                 "?           show / hide this help",
                 "q           quit",
                 "",
@@ -350,7 +364,7 @@ impl T {
                 "клик        выбрать · двойной клик играет · клик по шкале",
                 "/ или .     фильтр, список сужается сразу",
                 "L/Д         язык EN ↔ RU",
-                "t/е         тема glass ↔ light",
+                "t/е         выбрать цветовую схему",
                 "?           показать / скрыть справку",
                 "q/й         выход",
             ],

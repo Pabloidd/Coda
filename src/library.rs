@@ -16,7 +16,7 @@ use lofty::tag::Accessor;
 use walkdir::WalkDir;
 
 const EXTENSIONS: &[&str] = &[
-    "mp3", "flac", "ogg", "oga", "opus", "m4a", "aac", "wav", "wma", "aiff", "aif",
+    "mp3", "flac", "ogg", "oga", "opus", "m4a", "aac", "wav", "aiff", "aif",
 ];
 
 const CACHE_MAGIC: &[u8] = b"CODA1";

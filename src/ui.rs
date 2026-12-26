@@ -71,6 +71,8 @@ pub struct UiState<'a> {
     pub status: &'a str,
     pub music_dir: &'a Path,
     pub show_help: bool,
+    pub theme_open: bool,
+    pub theme_sel: usize,
 }
 
 pub struct Shell {
@@ -187,6 +189,19 @@ pub fn draw(frame: &mut Frame, app: &crate::app::App) {
     if s.show_help {
         draw_help(frame, area, s.lang, &p);
     }
+    if s.theme_open {
+        draw_themes(frame, area, &s, &p);
+    }
+}
+
+/// Row of the color-scheme list under the pointer, if the picker is open.
+pub fn theme_row_at(area: Rect, col: u16, row: u16) -> Option<usize> {
+    let popup = theme_popup(area);
+    if !in_rect(popup, col, row) {
+        return None;
+    }
+    let index = row.checked_sub(popup.y.saturating_add(1))? as usize;
+    (index < crate::theme::Theme::ALL.len()).then_some(index)
 }
 
 fn shell_footer(area: Rect) -> Rect {
@@ -696,6 +711,46 @@ fn draw_hints(frame: &mut Frame, area: Rect, s: &UiState<'_>, p: &Palette) {
                 .style(Style::default().bg(p.panel).fg(p.text)),
         ),
         area,
+    );
+}
+
+fn theme_popup(area: Rect) -> Rect {
+    centered(area, 46, 78)
+}
+
+fn draw_themes(frame: &mut Frame, area: Rect, s: &UiState<'_>, p: &Palette) {
+    let popup = theme_popup(area);
+    frame.render_widget(Clear, popup);
+    let mut lines: Vec<Line> = Vec::new();
+    for (i, theme) in Theme::ALL.iter().enumerate() {
+        let scheme = theme.palette();
+        let selected = i == s.theme_sel;
+        let name_style = if selected {
+            Style::default().fg(p.sel_fg).bg(p.sel_bg)
+        } else {
+            Style::default().fg(p.text)
+        };
+        let mark = if selected { "> " } else { "  " };
+        lines.push(Line::from(vec![
+            Span::styled(mark, name_style),
+            Span::styled(format!("{:<12}", theme.label()), name_style),
+            Span::styled("██", Style::default().fg(scheme.accent)),
+            Span::raw(" "),
+            Span::styled("██", Style::default().fg(scheme.artist)),
+        ]));
+    }
+    lines.push(Line::from(""));
+    lines.push(Line::from(Span::styled(
+        T::theme_hint(s.lang),
+        Style::default().fg(p.muted),
+    )));
+    frame.render_widget(
+        Paragraph::new(lines).block(glass_block(
+            format!(" {} ", T::theme_title(s.lang)),
+            true,
+            p,
+        )),
+        popup,
     );
 }
 

@@ -14,7 +14,7 @@ pub struct Config {
     pub lang: Lang,
     pub volume: f32,
     pub repeat: RepeatMode,
-    /// UI color theme (`forest` dark green / `dawn` cream terminal).
+    /// UI color scheme. `forest` and `dawn` are the original keys.
     #[serde(default)]
     pub theme: Theme,
     /// After the user dismisses the first-run keymap overlay.

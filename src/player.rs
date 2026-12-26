@@ -1,11 +1,10 @@
 use std::fs::File;
-use std::io::BufReader;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use anyhow::{Context, Result};
-use rodio::{Decoder, OutputStream, OutputStreamBuilder, Sink};
+use rodio::{Decoder, OutputStream, OutputStreamBuilder, Sample, Sink, Source};
 
 struct Shared {
     sink: Option<Sink>,
@@ -197,9 +196,14 @@ impl Player {
 }
 
 /// `File`'s length has to be passed through. Without it, m4a/mp4 fails inside the demuxer.
-fn decode_file(path: &Path) -> Result<Decoder<BufReader<File>>> {
+fn decode_file(path: &Path) -> Result<Box<dyn Source<Item = Sample> + Send>> {
+    if crate::opus::is_ogg_opus(path) {
+        let source = crate::opus::OpusSource::open(path)?;
+        return Ok(Box::new(source));
+    }
     let file = File::open(path).with_context(|| format!("open {}", path.display()))?;
-    Decoder::try_from(file).with_context(|| format!("decode {}", path.display()))
+    let source = Decoder::try_from(file).with_context(|| format!("decode {}", path.display()))?;
+    Ok(Box::new(source))
 }
 
 fn quantize_volume(vol: f32) -> f32 {

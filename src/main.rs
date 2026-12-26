@@ -5,6 +5,7 @@ mod config;
 mod i18n;
 mod library;
 mod mpris;
+mod opus;
 mod player;
 mod playlist;
 mod single;
